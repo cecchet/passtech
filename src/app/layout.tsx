@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 
@@ -50,6 +51,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* On a laptop, photo pickers offer the phone (QR code) or the laptop camera -- shared with the
             rollcage app (npm run sync-photo-capture copies it into public/). */}
         <Script src="/photo-capture.js" strategy="afterInteractive" />
+        {/* Vercel Web Analytics (page views; served by Vercel itself at /_vercel/insights, no cookies). */}
+        <Analytics />
       </body>
     </html>
   );
