@@ -110,6 +110,11 @@ function readLegacyLocalStorage(): GarageProfile[] {
   }
 }
 
+/** Tells cloud sync (cloudSync.ts, LOCAL_CHANGE_EVENT) that My gear or a tech sheet draft was saved here. */
+function announceLocalChange() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("passtech-local-change"));
+}
+
 function newId(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
@@ -414,6 +419,7 @@ export function saveMyGear(gear: MyGear): Promise<boolean> {
       const db = await openDb();
       await putMyGearRecords(db, gear);
       db.close();
+      announceLocalChange();
       return true;
     } catch {
       return false;
@@ -731,6 +737,7 @@ export function saveTechSheetDraft<T extends { id: string }>(draft: T): Promise<
         tx.onabort = () => reject(tx.error);
       });
       db.close();
+      announceLocalChange();
       return true;
     } catch {
       return false;
@@ -754,6 +761,7 @@ export function deleteTechSheetDraft(id: string): Promise<boolean> {
         tx.onerror = () => reject(tx.error);
       });
       db.close();
+      announceLocalChange();
       return true;
     } catch {
       return false;

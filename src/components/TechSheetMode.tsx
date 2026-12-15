@@ -8,6 +8,7 @@ import { createDraft, defaultRulesetFor, draftFromSubmitted, TechSheetDraft } fr
 import { downloadTechSheetPhoto, eventTemplates, fetchPublicTechSheets, fetchTechSheetEvents, getSession, onAuthChange, PublicTechSheet, signOut, TechSheetEvent, templateChoiceLabel, templateForClass } from "@/lib/techSheetServer";
 import { TechSheetEditor } from "@/components/TechSheetEditor";
 import { TechSheetSignIn } from "@/components/TechSheetSignIn";
+import { SYNC_CHANGED_EVENT } from "@/lib/cloudSync";
 import { TechSheetSubmitted } from "@/components/TechSheetSubmitted";
 import { annualCarChoices, fetchStickerBodies, StickerBody } from "@/lib/stickers";
 
@@ -318,9 +319,20 @@ export function TechSheetMode({ preferences, onOpenGarage }: { preferences: User
       .then((s) => !cancelled && setEmail(s?.user.email ?? null))
       .catch(() => undefined);
     const unsubscribe = onAuthChange((s) => setEmail(s?.user.email ?? null));
+    // Cloud sync brought drafts or gear sets from another device: the list as it now is.
+    const reload = () => {
+      Promise.all([loadTechSheetDrafts<TechSheetDraft>(), loadGarage()]).then(([d, g]) => {
+        if (cancelled) return;
+        // (A draft with edits not saved yet keeps them.)
+        setDrafts((prev) => d.map((x) => (dirty.current.has(x.id) ? (prev?.find((p) => p.id === x.id) ?? x) : x)));
+        setProfiles(g);
+      });
+    };
+    window.addEventListener(SYNC_CHANGED_EVENT, reload);
     return () => {
       cancelled = true;
       unsubscribe();
+      window.removeEventListener(SYNC_CHANGED_EVENT, reload);
     };
   }, []);
 

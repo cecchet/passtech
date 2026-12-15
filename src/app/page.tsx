@@ -47,6 +47,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { DisciplineIcon } from "@/components/icons/DisciplineIcons";
 import { TourId, TutorialActions, TutorialModal, hasTour } from "@/components/TutorialModal";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { startCloudSync } from "@/lib/cloudSync";
 
 type Mode = "landing" | "reference" | "body-first" | "equipment-first" | "garage" | "buyer" | "scrutineer" | "techsheet";
 
@@ -116,6 +117,11 @@ export default function Home() {
   const [backNavSaveError, setBackNavSaveError] = useState<string | null>(null);
   /** Which gear set's action menu to reopen the next time GarageManager mounts — set right before navigating back to My Gear from body-first/equipment-first, so returning lands back on the same gear set instead of a blank list. Consumed once by GarageManager (see onReopenConsumed). */
   const [reopenGarageProfileId, setReopenGarageProfileId] = useState<string | null>(null);
+
+  // Cloud sync of My gear and tech sheets, for Pro accounts (lib/cloudSync.ts).
+  useEffect(() => {
+    startCloudSync();
+  }, []);
 
   // One-time hydration on mount (must run client-side only, after SSR's default-state render).
   useEffect(() => {

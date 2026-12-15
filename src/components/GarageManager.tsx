@@ -11,6 +11,8 @@ import { computeGearExpiryWarnings, formatGearExpiryWarning } from "@/lib/gearEx
 import { resizeImageToDataUrl } from "@/lib/imageResize";
 import { importRollcageFile, isRollcageFile } from "@/lib/rollcageImport";
 import { ZoomableThumb } from "@/components/ZoomableThumb";
+import { CloudSyncPanel } from "@/components/CloudSyncPanel";
+import { SYNC_CHANGED_EVENT } from "@/lib/cloudSync";
 import { ExportButton, downloadJson, shrinkEntryPhotos, shrinkPhoto } from "@/components/ExportButton";
 import {
   GarageProfile,
@@ -166,6 +168,15 @@ export function GarageManager({
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // Cloud sync changed My gear here (downloaded or deleted something): show it as it now is.
+  useEffect(() => {
+    const reload = () => {
+      loadMyGear().then(setGear, () => undefined);
+    };
+    window.addEventListener(SYNC_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(SYNC_CHANGED_EVENT, reload);
   }, []);
 
   // initialActionMenuId only ever needs to be applied once, right at mount (see the useState
@@ -471,6 +482,7 @@ export function GarageManager({
 
       {!selected ? (
         <div>
+          <CloudSyncPanel />
           <div id="tutorial-garage-add" className="mb-4 flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
