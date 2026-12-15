@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { getAccountState, getServerAccountState, subscribeAccount } from "@/lib/account";
 
 const LOGO_SRC = "/frog-racing-logo.png";
+/** Signed in on a Pro plan: the PassTech Pro logo (the frog with its PRO badge). */
+const PRO_LOGO_SRC = "/passtech-pro-logo.png";
 
 /**
  * Renders the Frog Racing logo from /public/frog-racing-logo.png if present.
@@ -14,6 +17,7 @@ const LOGO_SRC = "/frog-racing-logo.png";
  */
 export function BrandLogo({ className = "h-12 w-12" }: { className?: string }) {
   const [exists, setExists] = useState(false);
+  const { pro } = useSyncExternalStore(subscribeAccount, getAccountState, getServerAccountState);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,8 +38,8 @@ export function BrandLogo({ className = "h-12 w-12" }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- presence already confirmed by the probe above
     <img
-      src={LOGO_SRC}
-      alt="Frog Racing"
+      src={pro ? PRO_LOGO_SRC : LOGO_SRC}
+      alt={pro ? "PassTech Pro" : "Frog Racing"}
       title="Watermelon is pastèque in French, enjoy the Frog joke!"
       className={`${className} cursor-help object-contain`}
     />

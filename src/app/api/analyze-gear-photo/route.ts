@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { EquipmentCategory } from "@/data/types";
 import { describeGeminiError } from "@/lib/geminiErrors";
-import { createGeminiInteraction, hasGeminiKeyConfigured } from "@/lib/geminiClient";
+import { createGeminiInteraction, createPaidGeminiInteraction, hasGeminiKeyConfigured } from "@/lib/geminiClient";
+import { isProRequest, PRO_MODEL, PRO_RATE_LIMIT } from "@/lib/proAccess";
 import { NOT_LISTED, resolveStandardId, standardsFor } from "@/data/standards";
 import { capGridDateConfidence, DATE_TYPE_SCHEMA_PROPERTY, GRID_DATE_PROMPT_HINT, LABEL_DATE_SCHEMA_PROPERTY } from "@/lib/tagDateGrid";
 
@@ -26,12 +27,12 @@ const RATE_LIMIT = 20;
 const RATE_WINDOW_MS = 60_000;
 const requestLog = new Map<string, number[]>();
 
-function isRateLimited(ip: string): boolean {
+function isRateLimited(ip: string, limit = RATE_LIMIT): boolean {
   const now = Date.now();
   const recent = (requestLog.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
   recent.push(now);
   requestLog.set(ip, recent);
-  return recent.length > RATE_LIMIT;
+  return recent.length > limit;
 }
 
 // Covers every photographable category except fire extinguishers (their rating/weight/date data
@@ -243,7 +244,9 @@ If the photo doesn't show any of the categories above, or isn't racing gear at a
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (isRateLimited(ip)) {
+  // A Pro account (signed in, on a Pro plan): the stronger model, and more reads a minute.
+  const pro = await isProRequest(req);
+  if (isRateLimited(pro ? `pro:${ip}` : ip, pro ? PRO_RATE_LIMIT : RATE_LIMIT)) {
     return NextResponse.json(
       { error: "Too many photo scans from this connection — please wait a minute and try again." },
       { status: 429, headers: { "Retry-After": "60" } }
@@ -283,8 +286,8 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const interaction = await createGeminiInteraction({
-      model: MODEL,
+    const interaction = await (pro ? createPaidGeminiInteraction : createGeminiInteraction)({
+      model: pro ? PRO_MODEL : MODEL,
       input: [
         { type: "image", mime_type: mediaType, data: base64Data },
         { type: "text", text: PROMPT },

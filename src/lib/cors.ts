@@ -26,7 +26,7 @@ export function corsPreflight(req: NextRequest): NextResponse {
   if (origin) {
     res.headers.set("Access-Control-Allow-Origin", origin);
     res.headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-    res.headers.set("Access-Control-Allow-Headers", "Content-Type");
+    res.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
     res.headers.set("Access-Control-Max-Age", "86400");
     res.headers.set("Vary", "Origin");
   }

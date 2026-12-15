@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useEffect, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ALL_RULESETS, CategoryGroup, DisciplineGroup, EquipmentCategory, Ruleset, getRuleset } from "@/data";
 import { SourceDocument } from "@/data/types";
 import { CATEGORY_META, CATEGORY_ORDER, DISCIPLINE_GROUP_ORDER, GROUP_COLORS, GROUP_LABELS, GROUP_ORDER, isPerOccupantCategory } from "@/data/categoryMeta";
@@ -48,6 +48,8 @@ import { DisciplineIcon } from "@/components/icons/DisciplineIcons";
 import { TourId, TutorialActions, TutorialModal, hasTour } from "@/components/TutorialModal";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { startCloudSync } from "@/lib/cloudSync";
+import { AccountButton } from "@/components/AccountButton";
+import { getAccountState, getServerAccountState, subscribeAccount } from "@/lib/account";
 
 type Mode = "landing" | "reference" | "body-first" | "equipment-first" | "garage" | "buyer" | "scrutineer" | "techsheet";
 
@@ -117,6 +119,9 @@ export default function Home() {
   const [backNavSaveError, setBackNavSaveError] = useState<string | null>(null);
   /** Which gear set's action menu to reopen the next time GarageManager mounts — set right before navigating back to My Gear from body-first/equipment-first, so returning lands back on the same gear set instead of a blank list. Consumed once by GarageManager (see onReopenConsumed). */
   const [reopenGarageProfileId, setReopenGarageProfileId] = useState<string | null>(null);
+
+  // Signed in on a Pro plan: PassTech Pro (its logo and PRO badge in the header).
+  const account = useSyncExternalStore(subscribeAccount, getAccountState, getServerAccountState);
 
   // Cloud sync of My gear and tech sheets, for Pro accounts (lib/cloudSync.ts).
   useEffect(() => {
@@ -594,7 +599,8 @@ export default function Home() {
             <BrandLogo />
             <div>
               <h1 className="flex items-center gap-2 text-2xl font-bold">
-                PassTech <span className="text-xs font-normal text-neutral-500">({BUILD_DATE} release)</span>
+                PassTech{account.pro && <span className="rounded bg-red-600 px-1.5 text-sm font-black text-white">PRO</span>}{" "}
+                <span className="text-xs font-normal text-neutral-500">({BUILD_DATE} release)</span>
               </h1>
               <p className="text-xs text-neutral-400">
                 Racer Safety Gear Checker — by{" "}
@@ -604,7 +610,8 @@ export default function Home() {
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <AccountButton />
             <a
               href="https://youtu.be/VSg-Xk5ujWg"
               target="_blank"

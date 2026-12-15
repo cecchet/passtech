@@ -50,3 +50,11 @@ export async function createGeminiInteraction(params: InteractionsCreateParams):
   if (!client) throw new Error("NO_GEMINI_KEY_CONFIGURED");
   return (await client.interactions.create(params)) as GeminiInteractionResult;
 }
+
+/** A Pro account's read (see proAccess.ts): straight to the paid key, which the stronger model
+ * needs (the free tier's daily quota for it is tiny); the free key only when no paid one is set. */
+export async function createPaidGeminiInteraction(params: InteractionsCreateParams): Promise<GeminiInteractionResult> {
+  const client = paidClient ?? freeClient;
+  if (!client) throw new Error("NO_GEMINI_KEY_CONFIGURED");
+  return (await client.interactions.create(params)) as GeminiInteractionResult;
+}

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { corsPreflight, withCors } from "@/lib/cors";
 import { describeGeminiError } from "@/lib/geminiErrors";
-import { createGeminiInteraction, hasGeminiKeyConfigured } from "@/lib/geminiClient";
+import { createGeminiInteraction, createPaidGeminiInteraction, hasGeminiKeyConfigured } from "@/lib/geminiClient";
+import { isProRequest, PRO_MODEL, PRO_RATE_LIMIT } from "@/lib/proAccess";
 
 // Gemini's free tier can take well over Vercel's default function timeout to respond under load —
 // raises the ceiling to match the client's own REQUEST_TIMEOUT_MS (fetchWithTimeout.ts) so a slow
@@ -24,12 +25,12 @@ const RATE_LIMIT = 10;
 const RATE_WINDOW_MS = 60_000;
 const requestLog = new Map<string, number[]>();
 
-function isRateLimited(ip: string): boolean {
+function isRateLimited(ip: string, limit = RATE_LIMIT): boolean {
   const now = Date.now();
   const recent = (requestLog.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
   recent.push(now);
   requestLog.set(ip, recent);
-  return recent.length > RATE_LIMIT;
+  return recent.length > limit;
 }
 
 interface HelmetAnalysis {
@@ -74,7 +75,9 @@ export const OPTIONS = corsPreflight;
 
 async function analyze(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (isRateLimited(ip)) {
+  // A Pro account (signed in, on a Pro plan): the stronger model, and more reads a minute.
+  const pro = await isProRequest(req);
+  if (isRateLimited(pro ? `pro:${ip}` : ip, pro ? PRO_RATE_LIMIT : RATE_LIMIT)) {
     return NextResponse.json(
       { error: "Too many photo scans from this connection — please wait a minute and try again." },
       { status: 429, headers: { "Retry-After": "60" } }
@@ -114,8 +117,8 @@ async function analyze(req: NextRequest) {
   }
 
   try {
-    const interaction = await createGeminiInteraction({
-      model: MODEL,
+    const interaction = await (pro ? createPaidGeminiInteraction : createGeminiInteraction)({
+      model: pro ? PRO_MODEL : MODEL,
       input: [
         { type: "image", mime_type: mediaType, data: base64Data },
         { type: "text", text: PROMPT },

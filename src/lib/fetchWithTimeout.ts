@@ -1,3 +1,5 @@
+import { accessToken } from "@/lib/account";
+
 export const REQUEST_TIMEOUT_MS = 120_000;
 export const REQUEST_TIMEOUT_LABEL = "two minutes";
 
@@ -6,9 +8,11 @@ export async function fetchWithTimeout(url: string, body: unknown): Promise<{ ok
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
+    // Signed in: the token goes along, so a Pro account gets the stronger model (lib/proAccess.ts).
+    const token = await accessToken();
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
