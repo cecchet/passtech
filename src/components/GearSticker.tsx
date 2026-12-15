@@ -370,7 +370,7 @@ function ApplyForSticker({
     }
   };
 
-  if (signedIn === false) return <TechSheetSignIn intro="Sign in to apply for an annual tech sticker — we'll email you a one-time code." />;
+  if (signedIn === false) return <TechSheetSignIn intro="Sign in with your PassTech Pro account to apply for an annual tech sticker." />;
   const label = CATEGORY_META[category].label.toLowerCase();
   if (allBodies && bodies.length === 0)
     return <p className="text-neutral-400">No sanctioning body gives annual tech stickers for a {label} yet.</p>;

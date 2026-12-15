@@ -1134,7 +1134,7 @@ export function TechSheetEditor({
 
       {(draft.event || draft.annual) && showSignIn && !signedInEmail && (
         <div className="mt-4">
-          <TechSheetSignIn intro="Sign in to submit this sheet to the event — we'll email you a one-time code." onSignedIn={() => setShowSignIn(false)} />
+          <TechSheetSignIn intro="Sign in with your PassTech Pro account to submit this sheet to the event." onSignedIn={() => setShowSignIn(false)} />
         </div>
       )}
 
