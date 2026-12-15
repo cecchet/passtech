@@ -5,7 +5,7 @@ import { CertificationEntry, ENTRY_PHOTO_KEYS, EquipmentEntry, formatCode } from
 import { stableJson } from "@/lib/garage";
 
 /**
- * Tech stickers: QR codes scrutineers issue from the Scrutineering site (the logbook app's
+ * Tech stickers: QR codes scrutineers issue from PassTech Pro, formerly the Scrutineering site (the logbook app's
  * stickers.js and its sticker_view() server function). A code holds <site>/?s=<8 characters>.
  *   gear    -- a helmet, HANS, seat, fire extinguisher or suppression system: its photos and the
  *              certifications read off its tag. Good for its body's events for a season (a
@@ -114,8 +114,8 @@ export function stickerEntry(v: StickerView): { category: EquipmentCategory; ent
   return { category: cat, entry };
 }
 
-/** The Scrutineering site's page for a sticker (what the QR code itself opens). */
-export const stickerPageUrl = (code: string) => `https://scrutineering.frogracing.us/?s=${code}`;
+/** PassTech Pro's page for a sticker (what the QR code itself opens). */
+export const stickerPageUrl = (code: string) => `https://passtechpro.frogracing.us/?s=${code}`;
 
 /** What's wrong with using this sticker for an item of `category`, or null when it's this item's kind. */
 export function stickerMismatch(v: StickerView, category: EquipmentCategory): string | null {

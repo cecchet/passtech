@@ -123,7 +123,7 @@ function buildSchema(allowedIds: string[]) {
   };
 }
 
-// Called by PassTech itself and by the Scrutineering site's tech sheets (see lib/cors.ts).
+// Called by PassTech itself and by PassTech Pro's tech sheets (see lib/cors.ts).
 export const POST = (req: NextRequest) => analyze(req).then((res) => withCors(req, res));
 export const OPTIONS = corsPreflight;
 

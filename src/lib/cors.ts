@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 /**
- * The Frog Racing sites that call PassTech's photo readers from the browser -- the Scrutineering
- * site's tech sheets read gear tags with /api/analyze-tag and /api/analyze-helmet -- plus local
+ * The Frog Racing sites that call PassTech's photo readers from the browser -- PassTech Pro's
+ * tech sheets read gear tags with /api/analyze-tag and /api/analyze-helmet -- plus local
  * development. Everyone else gets no CORS headers (same-origin PassTech doesn't need them).
  */
 function allowedOrigin(req: NextRequest): string | null {
