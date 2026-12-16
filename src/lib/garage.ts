@@ -167,6 +167,9 @@ async function claimDeviceGear(id: string, email: string | null): Promise<void> 
       }
     }
     dev.close();
+    // (A new space for this account here: cloud sync compares everything afresh, so nothing online
+    // counts as "deleted on this browser" -- cloudSync.ts's BASE_KEY.)
+    window.localStorage.removeItem("passtech:sync-base:v1:" + id);
     window.localStorage.setItem(CLAIMED_KEY + id, "1");
   } catch {
     // IndexedDB unavailable: nothing to move (asked again next time).
