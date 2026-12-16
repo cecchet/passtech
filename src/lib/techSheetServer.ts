@@ -134,7 +134,7 @@ export async function signInWithPassword(email: string, password: string): Promi
   if (error) {
     const m = messageOf(error);
     if (/invalid login/i.test(m)) throw new Error("Wrong email or password. No password yet? Use “Forgot your password?” to set one.");
-    if (/not confirmed/i.test(m)) throw new Error("Confirm your email address first: open the link we emailed you when you created the account.");
+    if (/not confirmed/i.test(m)) throw new Error("Confirm your email address first, with the code we emailed you when you created the account. Lost it? Sign in on PassTech Pro to get it sent again.");
     throw new Error(m);
   }
   return data.session;
