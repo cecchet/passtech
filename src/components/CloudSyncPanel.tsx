@@ -32,7 +32,7 @@ export function CloudSyncPanel() {
       <div className={box}>
         <p>
           <span className="font-semibold">☁️ Cloud sync</span> — with a Pro plan (Pro user, $9.99 a year), My gear and your tech sheets are the same on
-          every device you sign in on. Without it, everything stays on this device, as now.
+          every device you sign in on. Without it, everything stays on this device, as now. Signed in (any plan), your cars&apos; digital logbooks also show here, under My logbooks.
         </p>
         {signingIn ? (
           <div className="mt-2">

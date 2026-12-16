@@ -12,6 +12,7 @@ import { resizeImageToDataUrl } from "@/lib/imageResize";
 import { importRollcageFile, isRollcageFile } from "@/lib/rollcageImport";
 import { ZoomableThumb } from "@/components/ZoomableThumb";
 import { CloudSyncPanel } from "@/components/CloudSyncPanel";
+import { MyLogbooks } from "@/components/MyLogbooks";
 import { SYNC_CHANGED_EVENT } from "@/lib/cloudSync";
 import { ExportButton, downloadJson, shrinkEntryPhotos, shrinkPhoto } from "@/components/ExportButton";
 import {
@@ -483,6 +484,7 @@ export function GarageManager({
       {!selected ? (
         <div>
           <CloudSyncPanel />
+          <MyLogbooks />
           <div id="tutorial-garage-add" className="mb-4 flex flex-col gap-3 sm:flex-row">
             <button
               type="button"

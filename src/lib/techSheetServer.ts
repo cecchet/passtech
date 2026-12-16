@@ -282,3 +282,33 @@ export async function submitTechSheet(submission: TechSheetSubmission): Promise<
   if (error) throw new Error(messageOf(error));
   return String(data);
 }
+
+/** Digital logbooks (logbook.frogracing.us), where an owner manages their cars' logbooks. */
+export const DIGITAL_LOGBOOKS_URL = "https://logbook.frogracing.us";
+
+export interface MyLogbookEndorsement {
+  body: string;
+  bodyName: string;
+  number: string | null;
+  level: "paper" | "design" | "verified";
+  status: string;
+}
+/** One of the signed-in owner's cars, from its digital logbook (my_garage). */
+export interface MyLogbook {
+  id: string;
+  digitalNumber: string;
+  vin: string | null;
+  body: string | null;
+  status: string;
+  publicToken: string;
+  publicEnabled: boolean;
+  endorsements: MyLogbookEndorsement[];
+  vehicle: { name?: string; year?: string | number; make?: string; manufacturer?: string; model?: string } | null;
+}
+
+/** The cars whose digital logbook lists the signed-in account's email as the owner. */
+export async function fetchMyLogbooks(): Promise<MyLogbook[]> {
+  const { data, error } = await getSupabase().rpc("my_garage");
+  if (error) throw new Error(messageOf(error));
+  return Array.isArray(data) ? (data as MyLogbook[]) : [];
+}

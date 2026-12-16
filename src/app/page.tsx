@@ -48,6 +48,7 @@ import { DisciplineIcon } from "@/components/icons/DisciplineIcons";
 import { TourId, TutorialActions, TutorialModal, hasTour } from "@/components/TutorialModal";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { startCloudSync } from "@/lib/cloudSync";
+import { PASSTECH_PRO_URL } from "@/lib/techSheetServer";
 import { AccountButton } from "@/components/AccountButton";
 import { getAccountState, getServerAccountState, subscribeAccount } from "@/lib/account";
 
@@ -703,6 +704,13 @@ export default function Home() {
               description="Fill in your car's tech inspection sheet from My gear, with photos, then submit it to the event or export it for the scrutineer."
               icon="/tech-sheets/ara-tech-form.jpg"
               onClick={() => setMode("techsheet")}
+            />
+            <LandingCard
+              number={6}
+              title="Find a fabricator or scrutineer"
+              description="Roll cage fabricators and scrutineers near you, from the directory on PassTech Pro (opens in a new tab)."
+              icon="/passtech-pro-logo.png"
+              onClick={() => window.open(`${PASSTECH_PRO_URL}/?directory`, "_blank", "noopener")}
             />
           </section>
         </>
