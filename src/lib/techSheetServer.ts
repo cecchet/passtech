@@ -141,20 +141,6 @@ export async function signInWithPassword(email: string, password: string): Promi
 }
 
 /**
- * Creates a PassTech Pro account (on Free: paid plans are taken on PassTech Pro). Returns the
- * session, or null when the email address must be confirmed first (a link is emailed).
- */
-export async function signUpAccount(firstName: string, lastName: string, email: string, password: string): Promise<Session | null> {
-  const { data, error } = await getSupabase().auth.signUp({
-    email, password,
-    options: { emailRedirectTo: typeof window !== "undefined" ? window.location.origin + window.location.pathname : undefined,
-               data: { first_name: firstName, last_name: lastName, plan: "free" } },
-  });
-  if (error) throw new Error(/registered|exists/i.test(messageOf(error)) ? "There's already an account with this email: sign in instead." : messageOf(error));
-  return data.session;
-}
-
-/**
  * After signing in: the name given when the account was created, saved to the account's profile
  * once (PassTech Pro's my_account / save_my_profile). Quietly skipped if that isn't available.
  */
@@ -169,19 +155,6 @@ export async function ensureProfile(session: Session | null): Promise<void> {
   } catch {
     /* not set up: nothing to save */
   }
-}
-
-/** Sends a one-time sign-in code to an existing account's email. */
-export async function sendSignInCode(email: string): Promise<void> {
-  const { error } = await getSupabase().auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-  if (error) throw new Error(/signups not allowed|not found/i.test(messageOf(error)) ? "No account with this email: create one first." : messageOf(error));
-}
-
-export async function verifySignInCode(email: string, token: string): Promise<Session> {
-  const { data, error } = await getSupabase().auth.verifyOtp({ email, token, type: "email" });
-  if (error) throw new Error(messageOf(error));
-  if (!data.session) throw new Error("Sign-in didn't complete — request a new code and try again.");
-  return data.session;
 }
 
 export async function signOut(): Promise<void> {

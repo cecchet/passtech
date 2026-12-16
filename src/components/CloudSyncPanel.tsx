@@ -31,7 +31,7 @@ export function CloudSyncPanel() {
     return (
       <div className={box}>
         <p>
-          <span className="font-semibold">☁️ Cloud sync</span> — with a Pro plan (Pro user, $19 a year), My gear and your tech sheets are the same on
+          <span className="font-semibold">☁️ Cloud sync</span> — with a Pro plan (Pro user, $9.99 a year), My gear and your tech sheets are the same on
           every device you sign in on. Without it, everything stays on this device, as now.
         </p>
         {signingIn ? (
@@ -57,7 +57,7 @@ export function CloudSyncPanel() {
       </p>
       {st && !st.canSync ? (
         <p className="mt-1 text-sky-200">
-          Your plan doesn&apos;t include cloud sync, so My gear stays on this device. It comes with Pro user ($19 a year), Fabricator Pro and Club Pro:{" "}
+          Your plan doesn&apos;t include cloud sync, so My gear stays on this device. It comes with Pro user ($9.99 a year), Fabricator Pro and Club Pro:{" "}
           <a className="text-amber-400 underline" href={`${PASSTECH_PRO_URL}/`} target="_blank" rel="noopener noreferrer">
             see My account on PassTech Pro
           </a>

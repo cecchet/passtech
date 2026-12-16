@@ -66,8 +66,8 @@ export function AccountButton() {
               </p>
               <p className="mt-2 text-neutral-400">
                 {a.pro
-                  ? "Your plan includes the stronger photo reader in every mode (buyer and scrutineer mode included), and cloud sync of My gear and your tech sheets."
-                  : "Pro user ($19 a year) adds the stronger photo reader in every mode, and cloud sync of My gear and your tech sheets across your devices."}
+                  ? "Your plan includes the advanced AI vision model for tag recognition in every mode (buyer and scrutineer mode included), and cloud sync of My gear and your tech sheets."
+                  : "Pro user ($9.99 a year) adds the advanced AI vision model for tag recognition in every mode, and cloud sync of My gear and your tech sheets across your devices."}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <a className={headerButton} href={`${PASSTECH_PRO_URL}/`} target="_blank" rel="noopener noreferrer">
@@ -87,7 +87,7 @@ export function AccountButton() {
             </>
           ) : (
             <TechSheetSignIn
-              intro="Sign in with your PassTech Pro account. PassTech works without one; a Pro plan adds the stronger photo reader and cloud sync."
+              intro="Sign in with your PassTech Pro account. PassTech works without one; a Pro plan adds the advanced AI vision model for tag recognition and cloud sync."
               onSignedIn={() => setOpen(false)}
             />
           )}

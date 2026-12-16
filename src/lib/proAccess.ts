@@ -5,7 +5,7 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/serverConfig";
  * Whether a photo-reader request comes from a PassTech Pro account on a Pro plan (Pro user,
  * Fabricator Pro, Club Pro, or a system admin): the page sends its sign-in token
  * (Authorization: Bearer ..., see fetchWithTimeout), checked with the database's
- * my_sync_status() (canSync: the plan includes Pro features). Remembered for a few minutes per
+ * my_sync_status() (proReader: a Pro plan, or a scrutineer of a club on Club Pro). Remembered for a few minutes per
  * token, per server instance. No token, or any failure: not Pro (the free model, as before).
  */
 const cache = new Map<string, { pro: boolean; at: number }>();
@@ -24,7 +24,10 @@ export async function isProRequest(req: NextRequest): Promise<boolean> {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: "{}",
     });
-    if (res.ok) pro = !!((await res.json()) as { canSync?: boolean }).canSync;
+    if (res.ok) {
+      const d = (await res.json()) as { canSync?: boolean; proReader?: boolean };
+      pro = !!(d.proReader ?? d.canSync);
+    }
   } catch {
     pro = false;
   }

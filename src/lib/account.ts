@@ -13,7 +13,7 @@ export interface AccountState {
   loading: boolean;
   email: string | null;
   plan: PlanId | null;
-  /** The plan includes Pro features: cloud sync, the stronger photo reader, the PassTech Pro logo. */
+  /** The plan includes Pro features: cloud sync, the advanced AI vision model for tag recognition, the PassTech Pro logo. */
   pro: boolean;
 }
 
