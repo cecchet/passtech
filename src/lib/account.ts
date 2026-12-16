@@ -3,6 +3,7 @@
  * account button, the PassTech Pro logo, and the photo readers' stronger model (Pro plans: the
  * page sends its sign-in token, see fetchWithTimeout; the server checks the plan itself).
  */
+import { setGearOwner } from "@/lib/garage";
 import { getSupabase } from "@/lib/techSheetServer";
 
 export type PlanId = "free" | "pro_user" | "fabricator_pro" | "organization";
@@ -48,6 +49,8 @@ function startAccount() {
   if (started || typeof window === "undefined") return;
   started = true;
   getSupabase().auth.onAuthStateChange((event, session) => {
+    // (My gear is each account's own: see garage.ts)
+    setGearOwner(session?.user.id ?? null, session?.user.email ?? null);
     const email = session?.user.email ?? null;
     if (!email) return set({ email: null, plan: null, pro: false, loading: false });
     const changed = email !== state.email;

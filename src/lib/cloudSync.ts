@@ -18,7 +18,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSession, getSupabase } from "@/lib/techSheetServer";
-import { deleteTechSheetDraft, GarageProfile, GearItem, loadMyGear, loadTechSheetDrafts, saveMyGear, saveTechSheetDraft } from "@/lib/garage";
+import { deleteTechSheetDraft, GarageProfile, gearOwner, GearItem, loadMyGear, setGearOwner, loadTechSheetDrafts, saveMyGear, saveTechSheetDraft } from "@/lib/garage";
 import type { TechSheetDraft } from "@/lib/techSheet";
 
 const BUCKET = "cloud-sync";
@@ -135,6 +135,9 @@ async function syncOnce(): Promise<SyncResult | null> {
   if (!session) return null;
   const sb = getSupabase();
   const uid = session.user.id;
+  // (My gear here must be this account's own -- never someone else's who signed out on this browser)
+  setGearOwner(uid, session.user.email ?? null);
+  if ((await gearOwner()) !== uid) return null;
   const path = (k: Kind, id: string) => `${uid}/${k}/${id}.json`;
   const write = (await loadStatus(sb)).canSync;
   const { data: rows, error } = await sb.from("sync_items").select("kind,item_id,name,updated_at,deleted").in("kind", KINDS);
@@ -282,6 +285,7 @@ export function startCloudSync() {
     if (document.visibilityState === "visible" && (!state.last || Date.now() - ms(state.last) > 60000)) syncSoon(500);
   });
   getSupabase().auth.onAuthStateChange((event, session) => {
+    setGearOwner(session?.user.id ?? null, session?.user.email ?? null);
     set({ email: session?.user.email ?? null });
     if (event === "SIGNED_OUT") set({ status: null, result: null, last: null, error: null });
     if (event === "SIGNED_IN" || event === "INITIAL_SESSION") syncSoon(1500);

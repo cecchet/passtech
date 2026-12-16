@@ -59,9 +59,135 @@ const WORKSPACE_RECORD_KEY = "state";
  * photos, so saving one never has to rewrite the others. */
 const TECH_SHEETS_STORE_NAME = "techSheets";
 
+/**
+ * Whose My gear and tech sheet drafts these are. Each account signed in on this browser has its
+ * own database ("passtech-account-<user id>"); signed out, it's this device's own ("passtech").
+ * So signing out and in as someone else never shows (or cloud-syncs into the other account) the
+ * first person's gear. The current check (the workspace) stays in the device's database.
+ *
+ * Read from Supabase's stored session the first time it's needed (no wait for the auth client),
+ * then kept up to date by setGearOwner (account.ts and cloudSync.ts, on sign-in and sign-out).
+ * The first time an account is used on this browser, gear saved here while signed out can be
+ * moved into it (claimDeviceGear) -- asked first, as it may be someone else's.
+ */
+let owner: string | null | undefined;
+let claim: Promise<void> = Promise.resolve();
+const CLAIMED_KEY = "safety-gear-check:gear-claimed:";
+const GEAR_OWNER_EVENT = "passtech-sync-changed"; // (cloudSync.ts's SYNC_CHANGED_EVENT: the lists reload)
+
+function storedSession(): { id: string; email: string | null } | null {
+  try {
+    for (const k of Object.keys(window.localStorage)) {
+      if (!/^sb-.*-auth-token$/.test(k)) continue;
+      const v = JSON.parse(window.localStorage.getItem(k) ?? "null");
+      const u = v?.user ?? v?.currentSession?.user;
+      if (u?.id) return { id: String(u.id), email: u.email ?? null };
+    }
+  } catch {
+    // Storage blocked or corrupt: signed out, as far as My gear goes.
+  }
+  return null;
+}
+function currentOwner(): string | null {
+  if (owner === undefined) {
+    if (typeof window === "undefined") return null;
+    const s = storedSession();
+    owner = s?.id ?? null;
+    if (owner) claim = claimDeviceGear(owner, s?.email ?? null);
+  }
+  return owner;
+}
+/** Signed in (an account's user id and email) or out (null): My gear switches to that account's. */
+export function setGearOwner(id: string | null, email: string | null): void {
+  if (typeof window === "undefined") return;
+  currentOwner();
+  if (id === owner) return;
+  owner = id;
+  claim = id ? claimDeviceGear(id, email) : Promise.resolve();
+  void claim.then(() => window.dispatchEvent(new Event(GEAR_OWNER_EVENT)));
+}
+/** The account My gear belongs to now (null: signed out), once any move into it is done. */
+export async function gearOwner(): Promise<string | null> {
+  const o = currentOwner();
+  await claim;
+  return o;
+}
+const dbNameFor = (o: string | null) => (o ? `${DB_NAME}-account-${o}` : DB_NAME);
+/** My gear's and the tech sheet drafts' database: the account's, or the device's when signed out. */
+async function openGearDb(): Promise<IDBDatabase> {
+  return openNamedDb(dbNameFor(await gearOwner()));
+}
+
+/** The first time an account is used on this browser: gear and drafts saved here signed out can move into it. */
+async function claimDeviceGear(id: string, email: string | null): Promise<void> {
+  try {
+    if (window.localStorage.getItem(CLAIMED_KEY + id)) return;
+  } catch {
+    return;
+  }
+  try {
+    const dev = await openNamedDb(DB_NAME);
+    const profiles = (await getRecord<GarageProfile[]>(dev, RECORD_KEY)) ?? [];
+    const items = (await getRecord<GearItem[]>(dev, ITEMS_RECORD_KEY)) ?? [];
+    const drafts = await getAllDrafts<{ id: string }>(dev);
+    if (profiles.length || items.length || drafts.length) {
+      const what = [
+        profiles.length ? `${profiles.length} gear set${profiles.length === 1 ? "" : "s"}` : "",
+        items.length ? `${items.length} piece${items.length === 1 ? "" : "s"} of gear` : "",
+        drafts.length ? `${drafts.length} tech sheet${drafts.length === 1 ? "" : "s"}` : "",
+      ].filter(Boolean).join(", ");
+      const move = window.confirm(
+        `This browser has My gear saved while not signed in (${what}).\n\nMove it into ${email ?? "this account"}?\n\n` +
+          "OK: it becomes this account's (and is cloud synced with a Pro plan).\nCancel: it stays on this browser for when no one is signed in."
+      );
+      if (move) {
+        const acc = await openNamedDb(dbNameFor(id));
+        const had = { profiles: (await getRecord<GarageProfile[]>(acc, RECORD_KEY)) ?? [], items: (await getRecord<GearItem[]>(acc, ITEMS_RECORD_KEY)) ?? [] };
+        const merged: MyGear = {
+          profiles: [...had.profiles, ...profiles.filter((p) => !had.profiles.some((x) => x.id === p.id))],
+          items: [...had.items, ...items.filter((i) => !had.items.some((x) => x.id === i.id))],
+        };
+        await putMyGearRecords(acc, merged);
+        await new Promise<void>((resolve, reject) => {
+          const tx = acc.transaction(TECH_SHEETS_STORE_NAME, "readwrite");
+          drafts.forEach((d) => tx.objectStore(TECH_SHEETS_STORE_NAME).put(d, d.id));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        acc.close();
+        // (moved: off the device's own space)
+        await new Promise<void>((resolve, reject) => {
+          const tx = dev.transaction([STORE_NAME, TECH_SHEETS_STORE_NAME], "readwrite");
+          tx.objectStore(STORE_NAME).delete(RECORD_KEY);
+          tx.objectStore(STORE_NAME).delete(ITEMS_RECORD_KEY);
+          tx.objectStore(TECH_SHEETS_STORE_NAME).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+    }
+    dev.close();
+    window.localStorage.setItem(CLAIMED_KEY + id, "1");
+  } catch {
+    // IndexedDB unavailable: nothing to move (asked again next time).
+  }
+}
+
+function getAllDrafts<T>(db: IDBDatabase): Promise<T[]> {
+  return new Promise<T[]>((resolve, reject) => {
+    const req = db.transaction(TECH_SHEETS_STORE_NAME, "readonly").objectStore(TECH_SHEETS_STORE_NAME).getAll();
+    req.onsuccess = () => resolve(req.result as T[]);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/** The device's own database: the workspace (and My gear when signed out). */
 function openDb(): Promise<IDBDatabase> {
+  return openNamedDb(DB_NAME);
+}
+function openNamedDb(name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = window.indexedDB.open(DB_NAME, DB_VERSION);
+    const req = window.indexedDB.open(name, DB_VERSION);
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains(STORE_NAME)) req.result.createObjectStore(STORE_NAME);
       if (!req.result.objectStoreNames.contains(WORKSPACE_STORE_NAME)) req.result.createObjectStore(WORKSPACE_STORE_NAME);
@@ -372,14 +498,14 @@ export async function loadMyGear(): Promise<MyGear> {
   let profiles: GarageProfile[] | undefined;
   let items: GearItem[] | undefined;
   try {
-    const db = await openDb();
+    const db = await openGearDb();
     profiles = await getRecord<GarageProfile[]>(db, RECORD_KEY);
     items = await getRecord<GearItem[]>(db, ITEMS_RECORD_KEY);
     db.close();
   } catch {
     return { profiles: [], items: [] };
   }
-  const legacy = profiles ? null : readLegacyLocalStorage();
+  const legacy = profiles || currentOwner() ? null : readLegacyLocalStorage();
   if (items && profiles) {
     const split = splitExtinguishers({ profiles, items });
     if (split) await saveMyGear(split);
@@ -416,7 +542,7 @@ let writeQueue: Promise<void> = Promise.resolve();
 export function saveMyGear(gear: MyGear): Promise<boolean> {
   const outcome = writeQueue.then(async (): Promise<boolean> => {
     try {
-      const db = await openDb();
+      const db = await openGearDb();
       await putMyGearRecords(db, gear);
       db.close();
       announceLocalChange();
@@ -708,12 +834,8 @@ export function setDisciplinePreference(preferences: UserPreferences, group: Dis
 /** Every saved tech sheet draft, newest first. Empty when nothing is saved or IndexedDB is unavailable. */
 export async function loadTechSheetDrafts<T extends { updatedAt: string }>(): Promise<T[]> {
   try {
-    const db = await openDb();
-    const all = await new Promise<T[]>((resolve, reject) => {
-      const req = db.transaction(TECH_SHEETS_STORE_NAME, "readonly").objectStore(TECH_SHEETS_STORE_NAME).getAll();
-      req.onsuccess = () => resolve(req.result as T[]);
-      req.onerror = () => reject(req.error);
-    });
+    const db = await openGearDb();
+    const all = await getAllDrafts<T>(db);
     db.close();
     return all.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   } catch {
@@ -728,7 +850,7 @@ let techSheetWriteQueue: Promise<void> = Promise.resolve();
 export function saveTechSheetDraft<T extends { id: string }>(draft: T): Promise<boolean> {
   const outcome = techSheetWriteQueue.then(async (): Promise<boolean> => {
     try {
-      const db = await openDb();
+      const db = await openGearDb();
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction(TECH_SHEETS_STORE_NAME, "readwrite");
         tx.objectStore(TECH_SHEETS_STORE_NAME).put(draft, draft.id);
@@ -753,7 +875,7 @@ export function saveTechSheetDraft<T extends { id: string }>(draft: T): Promise<
 export function deleteTechSheetDraft(id: string): Promise<boolean> {
   const outcome = techSheetWriteQueue.then(async (): Promise<boolean> => {
     try {
-      const db = await openDb();
+      const db = await openGearDb();
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction(TECH_SHEETS_STORE_NAME, "readwrite");
         tx.objectStore(TECH_SHEETS_STORE_NAME).delete(id);
@@ -773,3 +895,4 @@ export function deleteTechSheetDraft(id: string): Promise<boolean> {
   );
   return outcome;
 }
+
